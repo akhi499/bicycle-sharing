@@ -1,0 +1,970 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bike Sharing Demand Predictor</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: 
+                radial-gradient(circle at 20% 80%, rgba(120, 119, 198, 0.3) 0%, transparent 50%),
+                radial-gradient(circle at 80% 20%, rgba(255, 119, 198, 0.3) 0%, transparent 50%),
+                radial-gradient(circle at 40% 40%, rgba(120, 219, 255, 0.2) 0%, transparent 50%);
+            pointer-events: none;
+            z-index: -1;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(20px);
+            border-radius: 24px;
+            box-shadow: 
+                0 25px 50px rgba(0,0,0,0.15),
+                0 0 0 1px rgba(255,255,255,0.2);
+            overflow: hidden;
+            animation: slideUp 0.8s ease-out;
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .header {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            padding: 40px 30px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .header::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 70%);
+            animation: float 6s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translate(-50%, -50%) rotate(0deg); }
+            50% { transform: translate(-50%, -50%) rotate(180deg); }
+        }
+
+        .header h1 {
+            font-size: 2.8em;
+            margin-bottom: 15px;
+            font-weight: 700;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            position: relative;
+            z-index: 1;
+        }
+
+        .header p {
+            font-size: 1.2em;
+            opacity: 0.95;
+            font-weight: 300;
+            position: relative;
+            z-index: 1;
+        }
+
+        .form-container {
+            padding: 50px 40px;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 30px;
+            margin-bottom: 40px;
+        }
+
+        .form-group {
+            position: relative;
+            animation: fadeInUp 0.6s ease-out;
+            animation-fill-mode: both;
+        }
+
+        .form-group:nth-child(1) { animation-delay: 0.1s; }
+        .form-group:nth-child(2) { animation-delay: 0.2s; }
+        .form-group:nth-child(3) { animation-delay: 0.3s; }
+        .form-group:nth-child(4) { animation-delay: 0.4s; }
+        .form-group:nth-child(5) { animation-delay: 0.5s; }
+        .form-group:nth-child(6) { animation-delay: 0.6s; }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 12px;
+            font-weight: 600;
+            color: #2d3748;
+            font-size: 1.1em;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .form-group label i {
+            color: #4facfe;
+            font-size: 1.2em;
+        }
+
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 18px 20px;
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            font-size: 1em;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            background: #f7fafc;
+            font-weight: 500;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #4facfe;
+            background: white;
+            box-shadow: 
+                0 0 0 4px rgba(79, 172, 254, 0.1),
+                0 4px 12px rgba(79, 172, 254, 0.15);
+            transform: translateY(-2px);
+        }
+
+        .form-group input:hover,
+        .form-group select:hover {
+            border-color: #4facfe;
+            background: white;
+        }
+
+        .input-with-icon {
+            position: relative;
+        }
+
+        .input-with-icon i {
+            position: absolute;
+            right: 20px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #4facfe;
+            font-size: 1.3em;
+            pointer-events: none;
+        }
+
+        .range-container {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            background: #f7fafc;
+            padding: 20px;
+            border-radius: 12px;
+            border: 2px solid #e2e8f0;
+            transition: all 0.3s ease;
+        }
+
+        .range-container:hover {
+            border-color: #4facfe;
+            background: white;
+        }
+
+        .range-container input[type="range"] {
+            flex: 1;
+            height: 8px;
+            border-radius: 4px;
+            background: #e2e8f0;
+            outline: none;
+            -webkit-appearance: none;
+            appearance: none;
+            padding: 0;
+            border: none;
+        }
+
+        .range-container input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(79, 172, 254, 0.3);
+            transition: all 0.3s ease;
+        }
+
+        .range-container input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.1);
+            box-shadow: 0 6px 16px rgba(79, 172, 254, 0.4);
+        }
+
+        .range-container input[type="range"]::-moz-range-thumb {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            cursor: pointer;
+            border: none;
+            box-shadow: 0 4px 12px rgba(79, 172, 254, 0.3);
+        }
+
+        .range-value {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            padding: 12px 20px;
+            border-radius: 25px;
+            font-weight: 700;
+            min-width: 80px;
+            text-align: center;
+            font-size: 1.1em;
+            box-shadow: 0 4px 12px rgba(79, 172, 254, 0.3);
+            transition: all 0.3s ease;
+        }
+
+        .range-value:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(79, 172, 254, 0.4);
+        }
+
+        .predict-btn {
+            width: 100%;
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            border: none;
+            padding: 20px;
+            border-radius: 15px;
+            font-size: 1.3em;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            margin-top: 30px;
+            position: relative;
+            overflow: hidden;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .predict-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+            transition: left 0.5s;
+        }
+
+        .predict-btn:hover::before {
+            left: 100%;
+        }
+
+        .predict-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 
+                0 15px 30px rgba(79, 172, 254, 0.4),
+                0 5px 15px rgba(79, 172, 254, 0.2);
+        }
+
+        .predict-btn:active {
+            transform: translateY(-1px);
+        }
+
+        .predict-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .predict-btn:disabled::before {
+            display: none;
+        }
+
+        .result-container {
+            margin-top: 40px;
+            padding: 40px;
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            border-radius: 20px;
+            text-align: center;
+            display: none;
+            border: 2px solid #e2e8f0;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .result-container::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #4facfe, #00f2fe, #4facfe);
+            background-size: 200% 100%;
+            animation: shimmer 2s linear infinite;
+        }
+
+        @keyframes shimmer {
+            0% { background-position: -200% 0; }
+            100% { background-position: 200% 0; }
+        }
+
+        .result-container.show {
+            display: block;
+            animation: slideIn 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(30px) scale(0.95);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        .result-number {
+            font-size: 4em;
+            font-weight: 800;
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 15px;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        .result-text {
+            font-size: 1.3em;
+            color: #4a5568;
+            font-weight: 600;
+            margin-bottom: 20px;
+        }
+
+        .result-details {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            margin-top: 20px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+        }
+
+        .result-details h4 {
+            color: #2d3748;
+            margin-bottom: 10px;
+            font-size: 1.1em;
+        }
+
+        .result-details p {
+            color: #718096;
+            font-size: 0.95em;
+            line-height: 1.5;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            margin-top: 30px;
+            padding: 30px;
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            border-radius: 15px;
+            border: 2px solid #e2e8f0;
+        }
+
+        .loading.show {
+            display: block;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .spinner {
+            width: 50px;
+            height: 50px;
+            margin: 0 auto 20px;
+            position: relative;
+        }
+
+        .spinner::before,
+        .spinner::after {
+            content: '';
+            position: absolute;
+            border-radius: 50%;
+            animation: spin 1.5s linear infinite;
+        }
+
+        .spinner::before {
+            width: 50px;
+            height: 50px;
+            border: 4px solid #e2e8f0;
+            border-top: 4px solid #4facfe;
+        }
+
+        .spinner::after {
+            width: 30px;
+            height: 30px;
+            top: 10px;
+            left: 10px;
+            border: 3px solid transparent;
+            border-top: 3px solid #00f2fe;
+            animation-direction: reverse;
+            animation-duration: 1s;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .loading p {
+            color: #4a5568;
+            font-size: 1.1em;
+            font-weight: 500;
+        }
+
+        .feature-info {
+            background: linear-gradient(135deg, #e3f2fd 0%, #f3e5f5 100%);
+            padding: 30px;
+            border-radius: 16px;
+            margin-bottom: 40px;
+            border: 2px solid #e1f5fe;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .feature-info::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, #4facfe, #00f2fe, #4facfe);
+            background-size: 200% 100%;
+            animation: shimmer 3s linear infinite;
+        }
+
+        .feature-info h3 {
+            color: #1976d2;
+            margin-bottom: 20px;
+            font-size: 1.4em;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .feature-info h3 i {
+            color: #4facfe;
+        }
+
+        .feature-info p {
+            color: #424242;
+            margin-bottom: 20px;
+            font-size: 1.1em;
+            line-height: 1.6;
+        }
+
+        .feature-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 15px;
+        }
+
+        .feature-item {
+            background: white;
+            padding: 15px 20px;
+            border-radius: 12px;
+            font-size: 1em;
+            color: #424242;
+            font-weight: 500;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+            transition: all 0.3s ease;
+            border: 1px solid #e8f4f8;
+        }
+
+        .feature-item:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(79, 172, 254, 0.15);
+            border-color: #4facfe;
+        }
+
+        .feature-item i {
+            color: #4facfe;
+            margin-right: 8px;
+        }
+
+        .error {
+            background: linear-gradient(135deg, #ffebee 0%, #ffcdd2 100%);
+            color: #c62828;
+            padding: 20px;
+            border-radius: 12px;
+            margin-top: 30px;
+            display: none;
+            border: 2px solid #ffcdd2;
+            position: relative;
+        }
+
+        .error::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, #f44336, #e91e63, #f44336);
+            background-size: 200% 100%;
+            animation: shimmer 2s linear infinite;
+        }
+
+        .error.show {
+            display: block;
+            animation: slideIn 0.4s ease;
+        }
+
+        .error i {
+            margin-right: 10px;
+            font-size: 1.2em;
+        }
+
+        @media (max-width: 768px) {
+            .form-grid {
+                grid-template-columns: 1fr;
+                gap: 20px;
+            }
+            
+            .header h1 {
+                font-size: 2.2em;
+            }
+            
+            .form-container {
+                padding: 30px 20px;
+            }
+
+            .container {
+                margin: 10px;
+                border-radius: 20px;
+            }
+
+            .range-container {
+                flex-direction: column;
+                gap: 15px;
+                text-align: center;
+            }
+
+            .range-value {
+                min-width: 100px;
+            }
+
+            .result-number {
+                font-size: 3em;
+            }
+
+            .feature-list {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 480px) {
+            body {
+                padding: 10px;
+            }
+
+            .header {
+                padding: 30px 20px;
+            }
+
+            .header h1 {
+                font-size: 1.8em;
+            }
+
+            .form-container {
+                padding: 20px 15px;
+            }
+
+            .result-number {
+                font-size: 2.5em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1><i class="fas fa-bicycle"></i> Bike Sharing Predictor</h1>
+            <p>Predict bike rental demand based on weather and time conditions</p>
+        </div>
+
+        <div class="form-container">
+            <div class="feature-info">
+                <h3><i class="fas fa-info-circle"></i> Model Features</h3>
+                <p>This model uses the 7 most important factors to predict bike sharing demand:</p>
+                <div class="feature-list">
+                    <div class="feature-item"><i class="fas fa-thermometer-half"></i> Temperature (51.5%)</div>
+                    <div class="feature-item"><i class="fas fa-calendar"></i> Year (26.4%)</div>
+                    <div class="feature-item"><i class="fas fa-tint"></i> Humidity (5.9%)</div>
+                    <div class="feature-item"><i class="fas fa-wind"></i> Wind Speed (3.6%)</div>
+                    <div class="feature-item"><i class="fas fa-leaf"></i> Season (5.7%)</div>
+                    <div class="feature-item"><i class="fas fa-cloud"></i> Weather (0.6%)</div>
+                </div>
+            </div>
+
+            <form id="predictionForm">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="temperature"><i class="fas fa-thermometer-half"></i> Temperature (°C)</label>
+                        <div class="range-container">
+                            <input type="range" id="temperature" name="temperature" min="-10" max="40" value="20" step="0.1">
+                            <div class="range-value" id="tempValue">20°C</div>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="humidity"><i class="fas fa-tint"></i> Humidity (%)</label>
+                        <div class="range-container">
+                            <input type="range" id="humidity" name="humidity" min="0" max="100" value="50" step="1">
+                            <div class="range-value" id="humidityValue">50%</div>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="windspeed"><i class="fas fa-wind"></i> Wind Speed (km/h)</label>
+                        <div class="range-container">
+                            <input type="range" id="windspeed" name="windspeed" min="0" max="50" value="10" step="0.1">
+                            <div class="range-value" id="windspeedValue">10 km/h</div>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="year"><i class="fas fa-calendar"></i> Year</label>
+                        <div class="input-with-icon">
+                            <select id="year" name="year">
+                                <option value="2011">2011</option>
+                                <option value="2012" selected>2012</option>
+                            </select>
+                            <i class="fas fa-calendar-alt"></i>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="season"><i class="fas fa-leaf"></i> Season</label>
+                        <div class="input-with-icon">
+                            <select id="season" name="season">
+                                <option value="spring">Spring</option>
+                                <option value="summer" selected>Summer</option>
+                                <option value="fall">Fall</option>
+                                <option value="winter">Winter</option>
+                            </select>
+                            <i class="fas fa-leaf"></i>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="weather"><i class="fas fa-cloud"></i> Weather Condition</label>
+                        <div class="input-with-icon">
+                            <select id="weather" name="weather">
+                                <option value="clear" selected>Clear/Few clouds</option>
+                                <option value="misty">Misty/Cloudy</option>
+                                <option value="rainy">Light Rain/Light Snow</option>
+                            </select>
+                            <i class="fas fa-cloud-sun"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <button type="submit" class="predict-btn" id="predictBtn">
+                    <i class="fas fa-magic"></i> Predict Bike Demand
+                </button>
+            </form>
+
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <p>Analyzing conditions and predicting demand...</p>
+            </div>
+
+            <div class="result-container" id="resultContainer">
+                <div class="result-number" id="resultNumber">0</div>
+                <div class="result-text" id="resultText">Predicted bike rentals</div>
+                <div class="result-details" id="resultDetails">
+                    <h4><i class="fas fa-chart-line"></i> Prediction Analysis</h4>
+                    <p id="analysisText">Based on the input conditions, this prediction represents the expected bike sharing demand.</p>
+                </div>
+            </div>
+
+            <div class="error" id="errorContainer">
+                <i class="fas fa-exclamation-triangle"></i>
+                <span id="errorMessage"></span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Add smooth animations and enhanced interactions
+        function animateValue(element, start, end, duration) {
+            let startTimestamp = null;
+            const step = (timestamp) => {
+                if (!startTimestamp) startTimestamp = timestamp;
+                const progress = Math.min((timestamp - startTimestamp) / duration, 1);
+                const current = Math.floor(progress * (end - start) + start);
+                element.textContent = current;
+                if (progress < 1) {
+                    window.requestAnimationFrame(step);
+                }
+            };
+            window.requestAnimationFrame(step);
+        }
+
+        function getAnalysisText(prediction, data) {
+            let analysis = "Based on the input conditions: ";
+            
+            if (prediction > 5000) {
+                analysis += "Very high demand expected due to excellent weather conditions and favorable timing.";
+            } else if (prediction > 3000) {
+                analysis += "High demand predicted with good weather and seasonal factors.";
+            } else if (prediction > 1500) {
+                analysis += "Moderate demand expected with average conditions.";
+            } else if (prediction > 500) {
+                analysis += "Lower demand due to less favorable conditions.";
+            } else {
+                analysis += "Very low demand expected, possibly due to poor weather or off-season timing.";
+            }
+
+            // Add specific insights
+            if (data.temperature > 25) {
+                analysis += " The warm temperature is favorable for bike usage.";
+            } else if (data.temperature < 10) {
+                analysis += " The cold temperature may reduce bike usage.";
+            }
+
+            if (data.humidity > 80) {
+                analysis += " High humidity might affect comfort levels.";
+            }
+
+            if (data.windspeed > 30) {
+                analysis += " Strong winds could discourage bike usage.";
+            }
+
+            return analysis;
+        }
+
+        // Update range value displays with smooth transitions
+        document.getElementById('temperature').addEventListener('input', function() {
+            const value = this.value;
+            document.getElementById('tempValue').textContent = value + '°C';
+            
+            // Add visual feedback
+            const container = this.closest('.range-container');
+            container.style.borderColor = '#4facfe';
+            setTimeout(() => {
+                container.style.borderColor = '#e2e8f0';
+            }, 200);
+        });
+
+        document.getElementById('humidity').addEventListener('input', function() {
+            const value = this.value;
+            document.getElementById('humidityValue').textContent = value + '%';
+            
+            const container = this.closest('.range-container');
+            container.style.borderColor = '#4facfe';
+            setTimeout(() => {
+                container.style.borderColor = '#e2e8f0';
+            }, 200);
+        });
+
+        document.getElementById('windspeed').addEventListener('input', function() {
+            const value = this.value;
+            document.getElementById('windspeedValue').textContent = value + ' km/h';
+            
+            const container = this.closest('.range-container');
+            container.style.borderColor = '#4facfe';
+            setTimeout(() => {
+                container.style.borderColor = '#e2e8f0';
+            }, 200);
+        });
+
+        // Form submission
+        document.getElementById('predictionForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const formData = new FormData(this);
+            const data = {
+                temperature: parseFloat(formData.get('temperature')),
+                humidity: parseFloat(formData.get('humidity')),
+                windspeed: parseFloat(formData.get('windspeed')),
+                year: parseInt(formData.get('year')),
+                season: formData.get('season'),
+                weather: formData.get('weather')
+            };
+
+            // Show loading
+            document.getElementById('loading').classList.add('show');
+            document.getElementById('resultContainer').classList.remove('show');
+            document.getElementById('errorContainer').classList.remove('show');
+            document.getElementById('predictBtn').disabled = true;
+
+            try {
+                const response = await fetch('/predict', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(data)
+                });
+
+                const result = await response.json();
+
+                if (response.ok) {
+                    // Show result with animation
+                    const resultNumber = document.getElementById('resultNumber');
+                    const resultText = document.getElementById('resultText');
+                    const analysisText = document.getElementById('analysisText');
+                    
+                    // Animate the number
+                    animateValue(resultNumber, 0, result.prediction, 1500);
+                    
+                    // Update text and analysis
+                    resultText.textContent = result.message;
+                    analysisText.textContent = getAnalysisText(result.prediction, data);
+                    
+                    // Show result container
+                    document.getElementById('resultContainer').classList.add('show');
+                    
+                    // Add confetti effect for high predictions
+                    if (result.prediction > 4000) {
+                        createConfetti();
+                    }
+                } else {
+                    // Show error
+                    document.getElementById('errorMessage').textContent = result.error || 'An error occurred';
+                    document.getElementById('errorContainer').classList.add('show');
+                }
+            } catch (error) {
+                document.getElementById('errorMessage').textContent = 'Network error. Please try again.';
+                document.getElementById('errorContainer').classList.add('show');
+            } finally {
+                document.getElementById('loading').classList.remove('show');
+                document.getElementById('predictBtn').disabled = false;
+            }
+        });
+
+        // Confetti effect for high predictions
+        function createConfetti() {
+            const colors = ['#4facfe', '#00f2fe', '#ff6b6b', '#4ecdc4', '#45b7d1', '#96ceb4'];
+            const confettiCount = 50;
+            
+            for (let i = 0; i < confettiCount; i++) {
+                setTimeout(() => {
+                    const confetti = document.createElement('div');
+                    confetti.style.position = 'fixed';
+                    confetti.style.width = '10px';
+                    confetti.style.height = '10px';
+                    confetti.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                    confetti.style.left = Math.random() * 100 + 'vw';
+                    confetti.style.top = '-10px';
+                    confetti.style.borderRadius = '50%';
+                    confetti.style.pointerEvents = 'none';
+                    confetti.style.zIndex = '9999';
+                    confetti.style.animation = `confettiFall ${2 + Math.random() * 3}s linear forwards`;
+                    
+                    document.body.appendChild(confetti);
+                    
+                    setTimeout(() => {
+                        confetti.remove();
+                    }, 5000);
+                }, i * 50);
+            }
+        }
+
+        // Add confetti animation CSS
+        const style = document.createElement('style');
+        style.textContent = `
+            @keyframes confettiFall {
+                to {
+                    transform: translateY(100vh) rotate(720deg);
+                    opacity: 0;
+                }
+            }
+        `;
+        document.head.appendChild(style);
+
+        // Add keyboard shortcuts
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter' && e.ctrlKey) {
+                document.getElementById('predictionForm').dispatchEvent(new Event('submit'));
+            }
+        });
+
+        // Add form validation feedback
+        const inputs = document.querySelectorAll('input, select');
+        inputs.forEach(input => {
+            input.addEventListener('blur', function() {
+                if (this.checkValidity()) {
+                    this.style.borderColor = '#4ade80';
+                } else {
+                    this.style.borderColor = '#ef4444';
+                }
+            });
+        });
+
+        // Add loading state to button
+        const predictBtn = document.getElementById('predictBtn');
+        predictBtn.addEventListener('click', function() {
+            if (!this.disabled) {
+                this.style.transform = 'scale(0.98)';
+                setTimeout(() => {
+                    this.style.transform = '';
+                }, 150);
+            }
+        });
+    </script>
+</body>
+</html>
