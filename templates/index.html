@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Bike Sharing Demand Predictor</title>
+    <title>Bike Sharing Demand Predictor - Day & Holiday Analysis</title>
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
     <style>
         * {
@@ -641,19 +641,19 @@
     <div class="container">
         <div class="header">
             <h1><i class="fas fa-bicycle"></i> Bike Sharing Predictor</h1>
-            <p>Predict bike rental demand based on weather and time conditions</p>
+            <p>Predict bike rental demand based on day of week, holidays, and seasonal conditions</p>
         </div>
 
         <div class="form-container">
             <div class="feature-info">
                 <h3><i class="fas fa-info-circle"></i> Model Features</h3>
-                <p>This model uses the 7 most important factors to predict bike sharing demand:</p>
+                <p>This model uses the most important factors to predict bike sharing demand:</p>
                 <div class="feature-list">
-                    <div class="feature-item"><i class="fas fa-thermometer-half"></i> Temperature (51.5%)</div>
                     <div class="feature-item"><i class="fas fa-calendar"></i> Year (26.4%)</div>
-                    <div class="feature-item"><i class="fas fa-tint"></i> Humidity (5.9%)</div>
-                    <div class="feature-item"><i class="fas fa-wind"></i> Wind Speed (3.6%)</div>
                     <div class="feature-item"><i class="fas fa-leaf"></i> Season (5.7%)</div>
+                    <div class="feature-item"><i class="fas fa-calendar-day"></i> Day of Week</div>
+                    <div class="feature-item"><i class="fas fa-briefcase"></i> Working Day</div>
+                    <div class="feature-item"><i class="fas fa-gift"></i> Holiday Status</div>
                     <div class="feature-item"><i class="fas fa-cloud"></i> Weather (0.6%)</div>
                 </div>
             </div>
@@ -661,26 +661,40 @@
             <form id="predictionForm">
                 <div class="form-grid">
                     <div class="form-group">
-                        <label for="temperature"><i class="fas fa-thermometer-half"></i> Temperature (°C)</label>
-                        <div class="range-container">
-                            <input type="range" id="temperature" name="temperature" min="-10" max="40" value="20" step="0.1">
-                            <div class="range-value" id="tempValue">20°C</div>
+                        <label for="weekday"><i class="fas fa-calendar-day"></i> Day of Week</label>
+                        <div class="input-with-icon">
+                            <select id="weekday" name="weekday">
+                                <option value="monday" selected>Monday</option>
+                                <option value="tuesday">Tuesday</option>
+                                <option value="wednesday">Wednesday</option>
+                                <option value="thursday">Thursday</option>
+                                <option value="friday">Friday</option>
+                                <option value="saturday">Saturday</option>
+                                <option value="sunday">Sunday</option>
+                            </select>
+                            <i class="fas fa-calendar-day"></i>
                         </div>
                     </div>
 
                     <div class="form-group">
-                        <label for="humidity"><i class="fas fa-tint"></i> Humidity (%)</label>
-                        <div class="range-container">
-                            <input type="range" id="humidity" name="humidity" min="0" max="100" value="50" step="1">
-                            <div class="range-value" id="humidityValue">50%</div>
+                        <label for="holiday"><i class="fas fa-gift"></i> Is it a Holiday?</label>
+                        <div class="input-with-icon">
+                            <select id="holiday" name="holiday">
+                                <option value="no" selected>No</option>
+                                <option value="yes">Yes</option>
+                            </select>
+                            <i class="fas fa-gift"></i>
                         </div>
                     </div>
 
                     <div class="form-group">
-                        <label for="windspeed"><i class="fas fa-wind"></i> Wind Speed (km/h)</label>
-                        <div class="range-container">
-                            <input type="range" id="windspeed" name="windspeed" min="0" max="50" value="10" step="0.1">
-                            <div class="range-value" id="windspeedValue">10 km/h</div>
+                        <label for="workingday"><i class="fas fa-briefcase"></i> Is it a Working Day?</label>
+                        <div class="input-with-icon">
+                            <select id="workingday" name="workingday">
+                                <option value="yes" selected>Yes</option>
+                                <option value="no">No</option>
+                            </select>
+                            <i class="fas fa-briefcase"></i>
                         </div>
                     </div>
 
@@ -767,69 +781,42 @@
             let analysis = "Based on the input conditions: ";
             
             if (prediction > 5000) {
-                analysis += "Very high demand expected due to excellent weather conditions and favorable timing.";
+                analysis += "Very high demand expected due to excellent conditions and favorable timing.";
             } else if (prediction > 3000) {
-                analysis += "High demand predicted with good weather and seasonal factors.";
+                analysis += "High demand predicted with good conditions and seasonal factors.";
             } else if (prediction > 1500) {
                 analysis += "Moderate demand expected with average conditions.";
             } else if (prediction > 500) {
                 analysis += "Lower demand due to less favorable conditions.";
             } else {
-                analysis += "Very low demand expected, possibly due to poor weather or off-season timing.";
+                analysis += "Very low demand expected, possibly due to poor conditions or off-season timing.";
             }
 
-            // Add specific insights
-            if (data.temperature > 25) {
-                analysis += " The warm temperature is favorable for bike usage.";
-            } else if (data.temperature < 10) {
-                analysis += " The cold temperature may reduce bike usage.";
+            // Add specific insights based on new inputs
+            if (data.weekday === 'saturday' || data.weekday === 'sunday') {
+                analysis += " Weekend days typically show different usage patterns.";
+            } else {
+                analysis += " Weekday usage patterns are generally consistent.";
             }
 
-            if (data.humidity > 80) {
-                analysis += " High humidity might affect comfort levels.";
+            if (data.holiday === 'yes') {
+                analysis += " Holiday periods often have reduced commuting but increased recreational usage.";
             }
 
-            if (data.windspeed > 30) {
-                analysis += " Strong winds could discourage bike usage.";
+            if (data.workingday === 'no') {
+                analysis += " Non-working days may show different bike sharing patterns.";
+            }
+
+            if (data.season === 'summer') {
+                analysis += " Summer season typically sees higher bike usage.";
+            } else if (data.season === 'winter') {
+                analysis += " Winter season usually has lower bike usage.";
             }
 
             return analysis;
         }
 
-        // Update range value displays with smooth transitions
-        document.getElementById('temperature').addEventListener('input', function() {
-            const value = this.value;
-            document.getElementById('tempValue').textContent = value + '°C';
-            
-            // Add visual feedback
-            const container = this.closest('.range-container');
-            container.style.borderColor = '#4facfe';
-            setTimeout(() => {
-                container.style.borderColor = '#e2e8f0';
-            }, 200);
-        });
-
-        document.getElementById('humidity').addEventListener('input', function() {
-            const value = this.value;
-            document.getElementById('humidityValue').textContent = value + '%';
-            
-            const container = this.closest('.range-container');
-            container.style.borderColor = '#4facfe';
-            setTimeout(() => {
-                container.style.borderColor = '#e2e8f0';
-            }, 200);
-        });
-
-        document.getElementById('windspeed').addEventListener('input', function() {
-            const value = this.value;
-            document.getElementById('windspeedValue').textContent = value + ' km/h';
-            
-            const container = this.closest('.range-container');
-            container.style.borderColor = '#4facfe';
-            setTimeout(() => {
-                container.style.borderColor = '#e2e8f0';
-            }, 200);
-        });
+        // Remove the old range slider event listeners since we're using dropdowns now
 
         // Form submission
         document.getElementById('predictionForm').addEventListener('submit', async function(e) {
@@ -837,9 +824,9 @@
             
             const formData = new FormData(this);
             const data = {
-                temperature: parseFloat(formData.get('temperature')),
-                humidity: parseFloat(formData.get('humidity')),
-                windspeed: parseFloat(formData.get('windspeed')),
+                weekday: formData.get('weekday'),
+                holiday: formData.get('holiday'),
+                workingday: formData.get('workingday'),
                 year: parseInt(formData.get('year')),
                 season: formData.get('season'),
                 weather: formData.get('weather')
